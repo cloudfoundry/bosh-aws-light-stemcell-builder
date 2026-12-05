@@ -5583,24 +5583,28 @@ type EbsBlockDevice struct {
 	// [Supported instance types]: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption-requirements.html#ebs-encryption_supported_instances
 	Encrypted *bool
 
-	// The number of I/O operations per second (IOPS). For gp3 , io1 , and io2
-	// volumes, this represents the number of IOPS that are provisioned for the volume.
-	// For gp2 volumes, this represents the baseline performance of the volume and the
-	// rate at which the volume accumulates I/O credits for bursting.
+	// The number of I/O operations per second (IOPS). For gp3 , gp3a , io1 , io2 , and
+	// io2a volumes, this represents the number of IOPS that are provisioned for the
+	// volume. For gp2 volumes, this represents the baseline performance of the volume
+	// and the rate at which the volume accumulates I/O credits for bursting.
 	//
 	// The following are the supported values for each volume type:
 	//
 	//   - gp3 : 3,000 - 80,000 IOPS
 	//
+	//   - gp3a : 1,000 - 80,000 IOPS
+	//
 	//   - io1 : 100 - 64,000 IOPS
 	//
 	//   - io2 : 100 - 256,000 IOPS
 	//
-	// For io2 volumes, you can achieve up to 256,000 IOPS on [instances built on the Nitro System]. On other instances,
-	// you can achieve performance up to 32,000 IOPS.
+	//   - io2a : 100 - 256,000 IOPS
 	//
-	// This parameter is required for io1 and io2 volumes. The default for gp3 volumes
-	// is 3,000 IOPS.
+	// For io2 and io2a volumes, you can achieve up to 256,000 IOPS on [instances built on the Nitro System]. On other
+	// instances, you can achieve performance up to 32,000 IOPS.
+	//
+	// This parameter is required for io1 , io2 , and io2a volumes. The default for gp3
+	// and gp3a volumes is 3,000 IOPS.
 	//
 	// [instances built on the Nitro System]: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html#ec2-nitro-instances
 	Iops *int32
@@ -5616,6 +5620,11 @@ type EbsBlockDevice struct {
 	// [RequestSpotFleet]: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_RequestSpotFleet.html
 	KmsKeyId *string
 
+	// The Multi-Availability Zone configuration for the volume. To create a
+	// Multi-Availability Zone volume, specify the configuration type and the standby
+	// Availability Zone.
+	MultiAvailabilityZoneConfiguration *MultiAvailabilityZoneVolumeConfiguration
+
 	// The ARN of the Outpost on which the snapshot is stored.
 	//
 	// This parameter is not supported when using [CreateImage].
@@ -5628,7 +5637,7 @@ type EbsBlockDevice struct {
 
 	// The throughput that the volume supports, in MiB/s.
 	//
-	// This parameter is valid only for gp3 volumes.
+	// This parameter is valid only for gp3 and gp3a volumes.
 	//
 	// Valid Range: Minimum value of 125. Maximum value of 2,000.
 	Throughput *int32
@@ -5672,9 +5681,13 @@ type EbsBlockDevice struct {
 	//
 	//   - gp3 : 1 - 65,536 GiB
 	//
+	//   - gp3a : 1 - 65,536 GiB
+	//
 	//   - io1 : 4 - 16,384 GiB
 	//
 	//   - io2 : 4 - 65,536 GiB
+	//
+	//   - io2a : 4 - 65,536 GiB
 	//
 	//   - st1 and sc1 : 125 - 16,384 GiB
 	//
@@ -5698,15 +5711,19 @@ type EbsBlockDeviceResponse struct {
 	// Indicates whether the volume is encrypted.
 	Encrypted *bool
 
-	// The number of I/O operations per second (IOPS). For gp3 , io1 , and io2
-	// volumes, this represents the number of IOPS that are provisioned for the volume.
-	// For gp2 volumes, this represents the baseline performance of the volume and the
-	// rate at which the volume accumulates I/O credits for bursting.
+	// The number of I/O operations per second (IOPS). For gp3 , gp3a , io1 , io2 , and
+	// io2a volumes, this represents the number of IOPS that are provisioned for the
+	// volume. For gp2 volumes, this represents the baseline performance of the volume
+	// and the rate at which the volume accumulates I/O credits for bursting.
 	Iops *int32
 
 	// Identifier (key ID, key alias, key ARN, or alias ARN) of the customer managed
 	// KMS key to use for EBS encryption.
 	KmsKeyId *string
+
+	// The Multi-Availability Zone configuration of the volume. Returned only for
+	// Multi-Availability Zone volumes.
+	MultiAvailabilityZoneConfiguration *MultiAvailabilityZoneVolumeConfiguration
 
 	// The ID of the snapshot.
 	SnapshotId *string
@@ -5808,11 +5825,30 @@ type EbsInstanceBlockDevice struct {
 	// default EBS card index is 0.
 	EbsCardIndex *int32
 
+	// The Multi-Availability Zone configuration of the volume. Returned only for
+	// Multi-Availability Zone volumes.
+	MultiAvailabilityZoneConfiguration *MultiAvailabilityZoneVolumeConfiguration
+
 	// The service provider that manages the EBS volume.
 	Operator *OperatorResponse
 
 	// The attachment state.
 	Status AttachmentStatus
+
+	// A read-only value that indicates whether the volume is reporting TRIM support
+	// to the operating system for this attachment. Amazon EBS sets this value from the
+	// volume's TrimOnAttach setting when the volume attaches, and the value doesn't
+	// change for the life of the attachment. You can't set TrimState directly. To
+	// change it, modify TrimOnAttach , then detach and reattach the volume. For
+	// volumes with Multi-Attach enabled, each attachment has its own TrimState . This
+	// value isn't returned for unattached volumes.
+	//
+	// Valid values:
+	//
+	//   - enabled : The volume reports TRIM support to the operating system.
+	//
+	//   - disabled : The volume does not report TRIM support to the operating system.
+	TrimState TrimState
 
 	// The ID of the EBS volume.
 	VolumeId *string
@@ -6767,6 +6803,18 @@ type FailedQueuedPurchaseDeletion struct {
 	noSmithyDocumentSerde
 }
 
+// Describes an Availability Zone by both its name and ID.
+type FailoverAvailabilityZone struct {
+
+	// The name of the Availability Zone.
+	AvailabilityZone *string
+
+	// The ID of the Availability Zone.
+	AvailabilityZoneId *string
+
+	noSmithyDocumentSerde
+}
+
 // Request to create a launch template for a Windows fast launch enabled AMI.
 //
 // Note - You can specify either the LaunchTemplateName or the LaunchTemplateId ,
@@ -7230,24 +7278,28 @@ type FleetEbsBlockDeviceRequest struct {
 	// [CreateImage]: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateImage
 	Encrypted *bool
 
-	// The number of I/O operations per second (IOPS). For gp3 , io1 , and io2
-	// volumes, this represents the number of IOPS that are provisioned for the volume.
-	// For gp2 volumes, this represents the baseline performance of the volume and the
-	// rate at which the volume accumulates I/O credits for bursting.
+	// The number of I/O operations per second (IOPS). For gp3 , gp3a , io1 , io2 , and
+	// io2a volumes, this represents the number of IOPS that are provisioned for the
+	// volume. For gp2 volumes, this represents the baseline performance of the volume
+	// and the rate at which the volume accumulates I/O credits for bursting.
 	//
 	// The following are the supported values for each volume type:
 	//
 	//   - gp3 : 3,000 - 80,000 IOPS
 	//
+	//   - gp3a : 1,000 - 80,000 IOPS
+	//
 	//   - io1 : 100 - 64,000 IOPS
 	//
 	//   - io2 : 100 - 256,000 IOPS
 	//
-	// For io2 volumes, you can achieve up to 256,000 IOPS on [instances built on the Nitro System]. On other instances,
-	// you can achieve performance up to 32,000 IOPS.
+	//   - io2a : 100 - 256,000 IOPS
 	//
-	// This parameter is required for io1 and io2 volumes. The default for gp3 volumes
-	// is 3,000 IOPS.
+	// For io2 and io2a volumes, you can achieve up to 256,000 IOPS on [instances built on the Nitro System]. On other
+	// instances, you can achieve performance up to 32,000 IOPS.
+	//
+	// This parameter is required for io1 , io2 , and io2a volumes. The default for gp3
+	// and gp3a volumes is 3,000 IOPS.
 	//
 	// [instances built on the Nitro System]: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html#ec2-nitro-instances
 	Iops *int32
@@ -7263,12 +7315,17 @@ type FleetEbsBlockDeviceRequest struct {
 	// [RunInstances]: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_RunInstances.html
 	KmsKeyId *string
 
+	// The Multi-Availability Zone configuration for the volume. To create a
+	// Multi-Availability Zone volume, specify the configuration type and the standby
+	// Availability Zone.
+	MultiAvailabilityZoneConfiguration *MultiAvailabilityZoneVolumeConfigurationRequest
+
 	// The ID of the snapshot.
 	SnapshotId *string
 
 	// The throughput that the volume supports, in MiB/s.
 	//
-	// This parameter is valid only for gp3 volumes.
+	// This parameter is valid only for gp3 and gp3a volumes.
 	//
 	// Valid Range: Minimum value of 125. Maximum value of 2,000.
 	Throughput *int32
@@ -7283,9 +7340,13 @@ type FleetEbsBlockDeviceRequest struct {
 	//
 	//   - gp3 : 1 - 65,536 GiB
 	//
+	//   - gp3a : 1 - 65,536 GiB
+	//
 	//   - io1 : 4 - 16,384 GiB
 	//
 	//   - io2 : 4 - 65,536 GiB
+	//
+	//   - io2a : 4 - 65,536 GiB
 	//
 	//   - st1 and sc1 : 125 - 16,384 GiB
 	//
@@ -11878,6 +11939,11 @@ type InstanceSecondaryInterface struct {
 	// The type of secondary interface.
 	InterfaceType SecondaryInterfaceType
 
+	// The IPv6 addresses associated with the secondary interface. This value is
+	// returned only for secondary interfaces in virtual-edge secondary networks. A
+	// secondary interface in an IPv6 secondary subnet has only IPv6 addresses.
+	Ipv6Addresses []InstanceSecondaryInterfaceIpv6Address
+
 	// The MAC address of the secondary interface.
 	MacAddress *string
 
@@ -11902,6 +11968,10 @@ type InstanceSecondaryInterface struct {
 	// The status of the secondary interface.
 	Status SecondaryInterfaceStatus
 
+	// The VLAN mode of the secondary interface. This value is returned only for
+	// secondary interfaces in virtual-edge secondary networks.
+	VlanMode SecondaryInterfaceVlanMode
+
 	noSmithyDocumentSerde
 }
 
@@ -11923,11 +11993,33 @@ type InstanceSecondaryInterfaceAttachment struct {
 	// The device index of the secondary interface.
 	DeviceIndex *int32
 
+	// The number of ENA queues for the secondary interface. This value is returned
+	// only for secondary interfaces in virtual-edge secondary networks.
+	EnaQueueCount *int32
+
 	// The index of the network card.
 	NetworkCardIndex *int32
 
 	// The attachment state.
 	Status AttachmentStatus
+
+	noSmithyDocumentSerde
+}
+
+// Describes an IPv6 address assigned to a secondary interface.
+type InstanceSecondaryInterfaceIpv6Address struct {
+
+	// The IPv6 address.
+	Ipv6Address *string
+
+	noSmithyDocumentSerde
+}
+
+// Describes an IPv6 address to assign to a secondary interface.
+type InstanceSecondaryInterfaceIpv6AddressRequest struct {
+
+	// The IPv6 address.
+	Ipv6Address *string
 
 	noSmithyDocumentSerde
 }
@@ -11964,8 +12056,27 @@ type InstanceSecondaryInterfaceSpecificationRequest struct {
 	// The device index for the secondary interface attachment.
 	DeviceIndex *int32
 
+	// The number of ENA queues to create for the secondary interface. The value must
+	// be a power of 2 and can't exceed the maximum for each interface. The total for
+	// the interfaces on a network card can't exceed the network card's maximum. If you
+	// don't specify a value, Amazon EC2 uses the network card's default. Supported
+	// only for virtual-edge secondary networks.
+	EnaQueueCount *int32
+
 	// The type of secondary interface.
 	InterfaceType SecondaryInterfaceType
+
+	// The number of IPv6 addresses to assign to the secondary interface. The value
+	// must be greater than 0. You can specify this parameter only for a secondary
+	// interface in an IPv6 secondary subnet. You can't specify both Ipv6Addresses and
+	// Ipv6AddressCount . Supported only for virtual-edge secondary networks.
+	Ipv6AddressCount *int32
+
+	// The IPv6 addresses to assign to the secondary interface. You can specify this
+	// parameter only for a secondary interface in an IPv6 secondary subnet. You can't
+	// specify both Ipv6Addresses and Ipv6AddressCount . Supported only for
+	// virtual-edge secondary networks.
+	Ipv6Addresses []InstanceSecondaryInterfaceIpv6AddressRequest
 
 	// The index of the network card. The network card must support secondary
 	// interfaces.
@@ -11979,6 +12090,11 @@ type InstanceSecondaryInterfaceSpecificationRequest struct {
 
 	// The ID of the secondary subnet.
 	SecondarySubnetId *string
+
+	// The VLAN mode of the secondary interface. Required for secondary interfaces in
+	// virtual-edge secondary networks, and not supported for secondary interfaces in
+	// rdma secondary networks.
+	VlanMode SecondaryInterfaceVlanMode
 
 	noSmithyDocumentSerde
 }
@@ -15064,6 +15180,10 @@ type LaunchTemplateEbsBlockDevice struct {
 	// KMS key to use for EBS encryption.
 	KmsKeyId *string
 
+	// The Multi-Availability Zone configuration of the volume. Returned only for
+	// Multi-Availability Zone volumes.
+	MultiAvailabilityZoneConfiguration *MultiAvailabilityZoneVolumeConfiguration
+
 	// The ID of the snapshot.
 	SnapshotId *string
 
@@ -15099,23 +15219,27 @@ type LaunchTemplateEbsBlockDeviceRequest struct {
 	// volume from a snapshot, you can't specify an encryption value.
 	Encrypted *bool
 
-	// The number of I/O operations per second (IOPS). For gp3 , io1 , and io2
-	// volumes, this represents the number of IOPS that are provisioned for the volume.
-	// For gp2 volumes, this represents the baseline performance of the volume and the
-	// rate at which the volume accumulates I/O credits for bursting.
+	// The number of I/O operations per second (IOPS). For gp3 , gp3a , io1 , io2 , and
+	// io2a volumes, this represents the number of IOPS that are provisioned for the
+	// volume. For gp2 volumes, this represents the baseline performance of the volume
+	// and the rate at which the volume accumulates I/O credits for bursting.
 	//
 	// The following are the supported values for each volume type:
 	//
 	//   - gp3 : 3,000 - 80,000 IOPS
 	//
+	//   - gp3a : 1,000 - 80,000 IOPS
+	//
 	//   - io1 : 100 - 64,000 IOPS
 	//
 	//   - io2 : 100 - 256,000 IOPS
 	//
-	// For io2 volumes, you can achieve up to 256,000 IOPS on [instances built on the Nitro System]. On other instances,
-	// you can achieve performance up to 32,000 IOPS.
+	//   - io2a : 100 - 256,000 IOPS
 	//
-	// This parameter is supported for io1 , io2 , and gp3 volumes only.
+	// For io2 and io2a volumes, you can achieve up to 256,000 IOPS on [instances built on the Nitro System]. On other
+	// instances, you can achieve performance up to 32,000 IOPS.
+	//
+	// This parameter is supported for io1 , io2 , io2a , gp3 , and gp3a volumes only.
 	//
 	// [instances built on the Nitro System]: https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-nitro-instances.html
 	Iops *int32
@@ -15124,10 +15248,16 @@ type LaunchTemplateEbsBlockDeviceRequest struct {
 	// KMS key to use for EBS encryption.
 	KmsKeyId *string
 
+	// The Multi-Availability Zone configuration for the volume. To create a
+	// Multi-Availability Zone volume, specify the configuration type and the standby
+	// Availability Zone.
+	MultiAvailabilityZoneConfiguration *MultiAvailabilityZoneVolumeConfigurationRequest
+
 	// The ID of the snapshot.
 	SnapshotId *string
 
-	// The throughput to provision for a gp3 volume, with a maximum of 2,000 MiB/s.
+	// The throughput to provision for a gp3 or gp3a volume, with a maximum of 2,000
+	// MiB/s.
 	//
 	// Valid Range: Minimum value of 125. Maximum value of 2,000.
 	Throughput *int32
@@ -15165,9 +15295,13 @@ type LaunchTemplateEbsBlockDeviceRequest struct {
 	//
 	//   - gp3 : 1 - 65,536 GiB
 	//
+	//   - gp3a : 1 - 65,536 GiB
+	//
 	//   - io1 : 4 - 16,384 GiB
 	//
 	//   - io2 : 4 - 65,536 GiB
+	//
+	//   - io2a : 4 - 65,536 GiB
 	//
 	//   - st1 and sc1 : 125 - 16,384 GiB
 	//
@@ -15720,8 +15854,20 @@ type LaunchTemplateInstanceSecondaryInterfaceSpecification struct {
 	// The device index for the secondary interface attachment.
 	DeviceIndex *int32
 
+	// The number of ENA queues to create for the secondary interface. This value is
+	// returned only for secondary interfaces in virtual-edge secondary networks.
+	EnaQueueCount *int32
+
 	// The type of secondary interface.
 	InterfaceType SecondaryInterfaceType
+
+	// The number of IPv6 addresses to assign to the secondary interface. This value
+	// is returned only for secondary interfaces in virtual-edge secondary networks.
+	Ipv6AddressCount *int32
+
+	// The IPv6 addresses to assign to the secondary interface. This value is returned
+	// only for secondary interfaces in virtual-edge secondary networks.
+	Ipv6Addresses []LaunchTemplateSecondaryInterfaceIpv6Address
 
 	// The index of the network card.
 	NetworkCardIndex *int32
@@ -15739,6 +15885,10 @@ type LaunchTemplateInstanceSecondaryInterfaceSpecification struct {
 	// The ID of the secondary subnet.
 	SecondarySubnetId *string
 
+	// The VLAN mode of the secondary interface. This value is returned only for
+	// secondary interfaces in virtual-edge secondary networks.
+	VlanMode SecondaryInterfaceVlanMode
+
 	noSmithyDocumentSerde
 }
 
@@ -15754,8 +15904,23 @@ type LaunchTemplateInstanceSecondaryInterfaceSpecificationRequest struct {
 	// The device index for the secondary interface attachment.
 	DeviceIndex *int32
 
+	// The number of ENA queues to create for the secondary interface. When you launch
+	// an instance from the launch template, the same rules apply as for EnaQueueCount
+	// in InstanceSecondaryInterfaceSpecificationRequest.
+	EnaQueueCount *int32
+
 	// The type of secondary interface.
 	InterfaceType SecondaryInterfaceType
+
+	// The number of IPv6 addresses to assign to the secondary interface. When you
+	// launch an instance from the launch template, the same rules apply as for
+	// Ipv6AddressCount in InstanceSecondaryInterfaceSpecificationRequest.
+	Ipv6AddressCount *int32
+
+	// The IPv6 addresses to assign to the secondary interface. When you launch an
+	// instance from the launch template, the same rules apply as for Ipv6Addresses in InstanceSecondaryInterfaceSpecificationRequest
+	// .
+	Ipv6Addresses []LaunchTemplateSecondaryInterfaceIpv6AddressRequest
 
 	// The index of the network card.
 	NetworkCardIndex *int32
@@ -15768,6 +15933,10 @@ type LaunchTemplateInstanceSecondaryInterfaceSpecificationRequest struct {
 
 	// The ID of the secondary subnet.
 	SecondarySubnetId *string
+
+	// The VLAN mode of the secondary interface. When you launch an instance from the
+	// launch template, the same rules apply as for VlanMode in InstanceSecondaryInterfaceSpecificationRequest.
+	VlanMode SecondaryInterfaceVlanMode
 
 	noSmithyDocumentSerde
 }
@@ -16014,6 +16183,26 @@ type LaunchTemplatePrivateDnsNameOptionsRequest struct {
 	// subnets, you can specify whether DNS names use the instance IPv4 address or the
 	// instance ID.
 	HostnameType HostnameType
+
+	noSmithyDocumentSerde
+}
+
+// Describes an IPv6 address assigned to a secondary interface in a launch
+// template.
+type LaunchTemplateSecondaryInterfaceIpv6Address struct {
+
+	// The IPv6 address.
+	Ipv6Address *string
+
+	noSmithyDocumentSerde
+}
+
+// Describes an IPv6 address to assign to a secondary interface in a launch
+// template.
+type LaunchTemplateSecondaryInterfaceIpv6AddressRequest struct {
+
+	// The IPv6 address.
+	Ipv6Address *string
 
 	noSmithyDocumentSerde
 }
@@ -17454,6 +17643,113 @@ type MovingAddressStatus struct {
 
 	// The Elastic IP address.
 	PublicIp *string
+
+	noSmithyDocumentSerde
+}
+
+// The status information related to a Multi-Availability Zone volume.
+type MultiAvailabilityZoneStatusDetails struct {
+
+	// When replicationDataState is catching-up , the data that was written to the
+	// active replica while the volume was out-of-sync is being replicated to the
+	// standby replica. This value is the percentage of that data that has been
+	// replicated, from 0 to 100.
+	CatchupProgress *int32
+
+	// When replicationDataState is catching-up , the total number of bytes that were
+	// written to the active replica while the volume was out-of-sync and must be
+	// replicated to the standby replica. This value does not change during the
+	// catch-up. Use catchupProgress to monitor how much has been replicated.
+	CatchupTotalBytes *int64
+
+	// The readiness of the volume to fail over to its standby Availability Zone.
+	// Failover readiness reflects both the health of the standby Availability Zone
+	// infrastructure and the data replication state. This value is based on the most
+	// recent metric view and might not reflect the real-time state. If you need to
+	// fail over, call FailoverVolumes , which performs a real-time readiness check.
+	//
+	// Valid values:
+	//
+	//   - ready : The volume can fail over to its standby Availability Zone.
+	//
+	//   - not-ready : The volume cannot fail over at this time.
+	//
+	//   - insufficient-data : There is not enough data to determine failover readiness.
+	FailoverReadiness FailoverReadiness
+
+	// The state of data replication between the active and standby replicas of the
+	// volume.
+	//
+	// Valid values:
+	//
+	//   - in-sync : The standby replica maintains the same data as the active replica.
+	//
+	//   - catching-up : Replication has resumed and is catching up on data that was
+	//   written to the active replica while the volume was out-of-sync.
+	//
+	//   - out-of-sync : Replication has stopped and the volume was out-of-sync.
+	//
+	//   - insufficient-data : There is not enough data to determine the replication
+	//   data state.
+	ReplicationDataState ReplicationDataState
+
+	noSmithyDocumentSerde
+}
+
+// The Multi-Availability Zone configuration of a volume.
+type MultiAvailabilityZoneVolumeConfiguration struct {
+
+	// The type of Multi-Availability Zone configuration for the volume.
+	//
+	// Valid values: multi-az-1 . For this configuration, the volume is synchronously
+	// replicated to a standby replica in a second Availability Zone.
+	ConfigurationType MultiAzConfigurationType
+
+	// The standby Availability Zone of the Multi-Availability Zone volume.
+	StandbyAvailabilityZones []StandbyVolumeAvailabilityZone
+
+	noSmithyDocumentSerde
+}
+
+// The Multi-Availability Zone configuration to apply when modifying a volume.
+type MultiAvailabilityZoneVolumeConfigurationModifyRequest struct {
+
+	// The type of Multi-Availability Zone configuration for the volume. To change the
+	// standby Availability Zone, you do not need to specify this parameter, only
+	// StandbyAvailabilityZones .
+	//
+	// Valid values: multi-az-1
+	ConfigurationType MultiAzConfigurationType
+
+	// Specifies whether to force-detach the volume from any instance in the current
+	// standby Availability Zone as part of relocating the standby replica. Before EBS
+	// can relocate the standby replica, the volume must be detached from the current
+	// standby Availability Zone. Set this parameter to true to have EBS detach it for
+	// you instead of detaching it yourself first. If the volume is attached and you do
+	// not set this parameter, the request fails. Setting it to true is highly
+	// recommended when the standby Availability Zone is unavailable, because a normal
+	// detach might not complete.
+	ForceDetachStandby *bool
+
+	// The Availability Zone to move the standby replica to. You must specify exactly
+	// one.
+	StandbyAvailabilityZones []StandbyVolumeAvailabilityZoneRequest
+
+	noSmithyDocumentSerde
+}
+
+// The Multi-Availability Zone configuration to apply to a volume.
+type MultiAvailabilityZoneVolumeConfigurationRequest struct {
+
+	// The type of Multi-Availability Zone configuration for the volume.
+	//
+	// Valid values: multi-az-1 . For this configuration, the volume is synchronously
+	// replicated to a standby replica in a second Availability Zone.
+	ConfigurationType MultiAzConfigurationType
+
+	// The standby Availability Zone for the Multi-Availability Zone volume. You must
+	// specify exactly one.
+	StandbyAvailabilityZones []StandbyVolumeAvailabilityZoneRequest
 
 	noSmithyDocumentSerde
 }
@@ -22522,6 +22818,11 @@ type SecondaryInterface struct {
 	// The ID of the Availability Zone of the secondary interface.
 	AvailabilityZoneId *string
 
+	// The IPv6 addresses associated with the secondary interface. This value is
+	// returned only for secondary interfaces in virtual-edge secondary networks. A
+	// secondary interface in an IPv6 secondary subnet has only IPv6 addresses.
+	Ipv6Addresses []SecondaryInterfaceIpv6Address
+
 	// The MAC address of the secondary interface.
 	MacAddress *string
 
@@ -22558,6 +22859,10 @@ type SecondaryInterface struct {
 	// The tags assigned to the secondary interface.
 	Tags []Tag
 
+	// The VLAN mode of the secondary interface. This value is returned only for
+	// secondary interfaces in virtual-edge secondary networks.
+	VlanMode SecondaryInterfaceVlanMode
+
 	noSmithyDocumentSerde
 }
 
@@ -22579,6 +22884,10 @@ type SecondaryInterfaceAttachment struct {
 	// The device index of the secondary interface.
 	DeviceIndex *int32
 
+	// The number of ENA queues for the secondary interface. This value is returned
+	// only for secondary interfaces in virtual-edge secondary networks.
+	EnaQueueCount *int32
+
 	// The ID of the instance to which the secondary interface is attached.
 	InstanceId *string
 
@@ -22599,6 +22908,15 @@ type SecondaryInterfaceIpv4Address struct {
 
 	// The private IPv4 address.
 	PrivateIpAddress *string
+
+	noSmithyDocumentSerde
+}
+
+// Describes an IPv6 address assigned to a secondary interface.
+type SecondaryInterfaceIpv6Address struct {
+
+	// The IPv6 address.
+	Ipv6Address *string
 
 	noSmithyDocumentSerde
 }
@@ -22625,7 +22943,20 @@ type SecondaryInterfacePrivateIpAddressSpecificationRequest struct {
 // Describes a secondary network.
 type SecondaryNetwork struct {
 
+	// The Availability Zone of the secondary network. This value is returned only for
+	// virtual-edge secondary networks.
+	AvailabilityZone *string
+
+	// The ID of the Availability Zone of the secondary network. This value is
+	// returned only for virtual-edge secondary networks.
+	AvailabilityZoneId *string
+
+	// The default native VLAN ID for the secondary network. This value is returned
+	// only for virtual-edge secondary networks.
+	DefaultNativeVlan *int32
+
 	// Information about the IPv4 CIDR blocks associated with the secondary network.
+	// This value is returned only for rdma secondary networks.
 	Ipv4CidrBlockAssociations []SecondaryNetworkIpv4CidrBlockAssociation
 
 	// The ID of the Amazon Web Services account that owns the secondary network.
@@ -22648,6 +22979,230 @@ type SecondaryNetwork struct {
 
 	// The type of the secondary network.
 	Type SecondaryNetworkType
+
+	// The VLAN mode of the secondary network. This value is returned only for
+	// virtual-edge secondary networks.
+	VlanMode SecondaryNetworkVlanMode
+
+	noSmithyDocumentSerde
+}
+
+// Describes a secondary network ACL.
+type SecondaryNetworkAcl struct {
+
+	// The address family of the secondary network ACL.
+	AddressType SecondaryNetworkAclAddressType
+
+	// The Availability Zone of the secondary network ACL.
+	AvailabilityZone *string
+
+	// The ID of the Availability Zone of the secondary network ACL.
+	AvailabilityZoneId *string
+
+	// The ID of the Amazon Web Services account that owns the secondary network ACL.
+	OwnerId *string
+
+	// The Amazon Resource Name (ARN) of the secondary network ACL.
+	SecondaryNetworkAclArn *string
+
+	// The ID of the secondary network ACL.
+	SecondaryNetworkAclId *string
+
+	// The ID of the secondary network that contains the secondary network ACL.
+	SecondaryNetworkId *string
+
+	// The state of the secondary network ACL.
+	State SecondaryNetworkAclState
+
+	// The reason for the current state of the secondary network ACL.
+	StateReason *string
+
+	// The tags assigned to the secondary network ACL.
+	Tags []Tag
+
+	noSmithyDocumentSerde
+}
+
+// Describes an association between a secondary network ACL and a secondary subnet.
+type SecondaryNetworkAclAssociation struct {
+
+	// The Availability Zone of the association.
+	AvailabilityZone *string
+
+	// The ID of the Availability Zone of the association.
+	AvailabilityZoneId *string
+
+	// The ID of the Amazon Web Services account that owns the association.
+	OwnerId *string
+
+	// The Amazon Resource Name (ARN) of the association.
+	SecondaryNetworkAclAssociationArn *string
+
+	// The ID of the association.
+	SecondaryNetworkAclAssociationId *string
+
+	// The ID of the secondary network ACL.
+	SecondaryNetworkAclId *string
+
+	// The ID of the secondary subnet.
+	SecondarySubnetId *string
+
+	// The state of the association.
+	State SecondaryNetworkAclAssociationState
+
+	// The reason for the current state of the association.
+	StateReason *string
+
+	// The tags assigned to the association.
+	Tags []Tag
+
+	noSmithyDocumentSerde
+}
+
+// Describes an entry in a secondary network ACL.
+type SecondaryNetworkAclEntry struct {
+
+	// The action to take on traffic that matches the entry.
+	Action SecondaryNetworkAclEntryAction
+
+	// The direction of traffic that the entry applies to.
+	Direction SecondaryNetworkAclEntryDirection
+
+	// The ICMP type and code that the entry applies to. Returned only for entries
+	// that specify the ICMP (protocol 1) or ICMPv6 (protocol 58) protocol.
+	IcmpTypeCode *SecondaryNetworkAclEntryIcmpTypeCode
+
+	// The IPv4 CIDR block that the entry matches.
+	Ipv4CidrBlock *string
+
+	// The IPv6 CIDR block that the entry matches.
+	Ipv6CidrBlock *string
+
+	// The ID of the Amazon Web Services account that owns the secondary network ACL.
+	OwnerId *string
+
+	// The range of ports that the entry applies to. For a protocol other than TCP
+	// (protocol 6) or UDP (protocol 17), from and to are both -1 .
+	PortRange *SecondaryNetworkAclEntryPortRange
+
+	// The protocol number that the entry applies to.
+	Protocol *int32
+
+	// The rule number of the entry. Entries are evaluated in order, starting with the
+	// lowest rule number.
+	RuleNumber *int32
+
+	// The ID of the secondary network ACL.
+	SecondaryNetworkAclId *string
+
+	noSmithyDocumentSerde
+}
+
+// Describes the ICMP type and code that a secondary network ACL entry applies to.
+type SecondaryNetworkAclEntryIcmpTypeCode struct {
+
+	// The ICMP code. -1 indicates all codes for the ICMP type.
+	Code *int32
+
+	// The ICMP type. -1 indicates all types.
+	Type *int32
+
+	noSmithyDocumentSerde
+}
+
+// Describes the ICMP type and code that a secondary network ACL entry applies to.
+type SecondaryNetworkAclEntryIcmpTypeCodeRequest struct {
+
+	// The ICMP code. Specify -1 for all codes for the ICMP type, or a code from 0 to
+	// 255. Code is required when you specify IcmpTypeCode .
+	Code *int32
+
+	// The ICMP type. Specify -1 for all types, or a type from 0 to 255. Type is
+	// required when you specify IcmpTypeCode .
+	Type *int32
+
+	noSmithyDocumentSerde
+}
+
+// Describes the direction and rule number that identify an entry in a secondary
+// network ACL.
+type SecondaryNetworkAclEntryKeyRequest struct {
+
+	// The direction of traffic that the entry applies to.
+	Direction SecondaryNetworkAclEntryDirection
+
+	// The rule number of the entry.
+	//
+	// Constraints: Positive integer from 1 to 32766.
+	RuleNumber *int32
+
+	noSmithyDocumentSerde
+}
+
+// Describes a range of ports for a secondary network ACL entry.
+type SecondaryNetworkAclEntryPortRange struct {
+
+	// The first port in the range, or -1 (all ports) for a protocol other than TCP
+	// (protocol 6) or UDP (protocol 17).
+	From *int32
+
+	// The last port in the range, or -1 (all ports) for a protocol other than TCP
+	// (protocol 6) or UDP (protocol 17).
+	To *int32
+
+	noSmithyDocumentSerde
+}
+
+// Describes a range of ports for a secondary network ACL entry.
+type SecondaryNetworkAclEntryPortRangeRequest struct {
+
+	// The first port in the range. Valid values are from 0 to 65535. The value must
+	// be less than or equal to To .
+	From *int32
+
+	// The last port in the range. Valid values are from 0 to 65535.
+	To *int32
+
+	noSmithyDocumentSerde
+}
+
+// Describes an entry to add to a secondary network ACL.
+type SecondaryNetworkAclEntryRequest struct {
+
+	// The action to take on traffic that matches the entry.
+	Action SecondaryNetworkAclEntryAction
+
+	// The direction of traffic that the entry applies to.
+	Direction SecondaryNetworkAclEntryDirection
+
+	// The ICMP type and code that the entry applies to. An ICMP type and code is
+	// required for ICMP (protocol 1) and ICMPv6 (protocol 58), and isn't accepted for
+	// any other protocol.
+	IcmpTypeCode *SecondaryNetworkAclEntryIcmpTypeCodeRequest
+
+	// The IPv4 CIDR block that the entry matches. You must specify either
+	// Ipv4CidrBlock or Ipv6CidrBlock , but not both, and it must match the address
+	// family of the secondary network ACL.
+	Ipv4CidrBlock *string
+
+	// The IPv6 CIDR block that the entry matches. You must specify either
+	// Ipv4CidrBlock or Ipv6CidrBlock , but not both, and it must match the address
+	// family of the secondary network ACL.
+	Ipv6CidrBlock *string
+
+	// The range of ports that the entry applies to. A port range is required for TCP
+	// (protocol 6) and UDP (protocol 17), and isn't accepted for any other protocol.
+	PortRange *SecondaryNetworkAclEntryPortRangeRequest
+
+	// The protocol number that the entry applies to. Specify -1 for all protocols, or
+	// a protocol number from 0 to 255.
+	Protocol *int32
+
+	// The rule number of the entry. Entries are evaluated in order, starting with the
+	// lowest rule number.
+	//
+	// Constraints: Positive integer from 1 to 32766.
+	RuleNumber *int32
 
 	noSmithyDocumentSerde
 }
@@ -22681,6 +23236,11 @@ type SecondarySubnet struct {
 
 	// Information about the IPv4 CIDR blocks associated with the secondary subnet.
 	Ipv4CidrBlockAssociations []SecondarySubnetIpv4CidrBlockAssociation
+
+	// Information about the IPv6 CIDR blocks associated with the secondary subnet.
+	// This value is returned only for secondary subnets in virtual-edge secondary
+	// networks.
+	Ipv6CidrBlockAssociations []SecondarySubnetIpv6CidrBlockAssociation
 
 	// The ID of the Amazon Web Services account that owns the secondary subnet.
 	OwnerId *string
@@ -22717,6 +23277,24 @@ type SecondarySubnetIpv4CidrBlockAssociation struct {
 
 	// The IPv4 CIDR block.
 	CidrBlock *string
+
+	// The state of the CIDR block association.
+	State SecondarySubnetCidrBlockAssociationState
+
+	// The reason for the current state of the CIDR block association.
+	StateReason *string
+
+	noSmithyDocumentSerde
+}
+
+// Describes an IPv6 CIDR block associated with a secondary subnet.
+type SecondarySubnetIpv6CidrBlockAssociation struct {
+
+	// The association ID for the IPv6 CIDR block.
+	AssociationId *string
+
+	// The IPv6 CIDR block.
+	Ipv6CidrBlock *string
 
 	// The state of the CIDR block association.
 	State SecondarySubnetCidrBlockAssociationState
@@ -24590,6 +25168,34 @@ type StaleSecurityGroup struct {
 
 	// The ID of the VPC for the security group.
 	VpcId *string
+
+	noSmithyDocumentSerde
+}
+
+// A standby Availability Zone of a Multi-Availability Zone volume.
+type StandbyVolumeAvailabilityZone struct {
+
+	// The name of the standby Availability Zone.
+	AvailabilityZone *string
+
+	// The ID of the standby Availability Zone.
+	AvailabilityZoneId *string
+
+	noSmithyDocumentSerde
+}
+
+// A standby Availability Zone for a Multi-Availability Zone volume.
+type StandbyVolumeAvailabilityZoneRequest struct {
+
+	// The name of the standby Availability Zone. For example, us-east-1a .
+	//
+	// Either AvailabilityZone or AvailabilityZoneId must be specified, but not both.
+	AvailabilityZone *string
+
+	// The ID of the standby Availability Zone. For example, use1-az1 .
+	//
+	// Either AvailabilityZone or AvailabilityZoneId must be specified, but not both.
+	AvailabilityZoneId *string
 
 	noSmithyDocumentSerde
 }
@@ -27771,6 +28377,647 @@ type VgwTelemetry struct {
 	noSmithyDocumentSerde
 }
 
+// Describes a virtual edge network gateway.
+type VirtualEdgeNetworkGateway struct {
+
+	// The Availability Zone of the virtual edge network gateway.
+	AvailabilityZone *string
+
+	// The ID of the Availability Zone of the virtual edge network gateway.
+	AvailabilityZoneId *string
+
+	// The ID of the Amazon Web Services account that owns the virtual edge network
+	// gateway.
+	OwnerId *string
+
+	// The ID of the secondary network that contains the virtual edge network gateway.
+	SecondaryNetworkId *string
+
+	// The state of the virtual edge network gateway.
+	State VirtualEdgeNetworkGatewayState
+
+	// The reason for the current state of the virtual edge network gateway.
+	StateReason *string
+
+	// The tags assigned to the virtual edge network gateway.
+	Tags []Tag
+
+	// The Amazon Resource Name (ARN) of the virtual edge network gateway.
+	VirtualEdgeNetworkGatewayArn *string
+
+	// The ID of the virtual edge network gateway.
+	VirtualEdgeNetworkGatewayId *string
+
+	noSmithyDocumentSerde
+}
+
+// Describes an allowed advertisement for a virtual edge network gateway.
+type VirtualEdgeNetworkGatewayAllowedAdvertisement struct {
+
+	// The ID of the IPAM pool that manages the CIDR block.
+	IpamPoolId *string
+
+	// The IPv4 CIDR block that the virtual edge network gateway is allowed to
+	// advertise.
+	Ipv4CidrBlock *string
+
+	// The IPv6 CIDR block that the virtual edge network gateway is allowed to
+	// advertise.
+	Ipv6CidrBlock *string
+
+	// The ID of the Amazon Web Services account that owns the allowed advertisement.
+	OwnerId *string
+
+	// The state of the allowed advertisement.
+	State VirtualEdgeNetworkGatewayAllowedAdvertisementState
+
+	// The reason for the current state of the allowed advertisement.
+	StateReason *string
+
+	// The locations where the CIDR block can be advertised.
+	Types []VirtualEdgeNetworkGatewayAllowedAdvertisementType
+
+	// The ID of the virtual edge network gateway.
+	VirtualEdgeNetworkGatewayId *string
+
+	noSmithyDocumentSerde
+}
+
+// Describes a static route in a virtual edge network gateway route table.
+type VirtualEdgeNetworkGatewayRoute struct {
+
+	// The IPv4 CIDR block used for the destination match.
+	Ipv4DestinationCidrBlock *string
+
+	// The IPv6 CIDR block used for the destination match.
+	Ipv6DestinationCidrBlock *string
+
+	// The maximum transmission unit (MTU), in bytes, for the route. The MTU is 1500
+	// for routes with the target type internet , and 8500 for other routes.
+	Mtu *int32
+
+	// The ID of the Amazon Web Services account that owns the route.
+	OwnerId *string
+
+	// The reachability scopes of the route, which determine where the route is
+	// advertised.
+	ReachabilityScopes []VirtualEdgeNetworkGatewayRouteReachabilityScope
+
+	// The route preference. The gateway uses the most specific route that matches a
+	// destination. When routes for the same destination conflict, the route with the
+	// lowest route preference takes precedence. The default is 1 for static routes and
+	// 100 for routes learned from route server peers.
+	RoutePreference *int32
+
+	// The type of target for the route, which determines where the gateway forwards
+	// matching traffic. Valid values:
+	//
+	//   - blackhole – Drops matching traffic.
+	//
+	//   - internet – Forwards matching traffic to the internet.
+	//
+	//   - subnet – Forwards matching traffic to a secondary subnet.
+	TargetType VirtualEdgeNetworkGatewayRouteTargetType
+
+	// The targets that the route forwards traffic to. A target is one of the
+	// following:
+	//
+	//   - A blackhole, which drops the traffic.
+	//
+	//   - An IP address.
+	//
+	//   - A secondary subnet.
+	//
+	//   - The internet.
+	Targets []VirtualEdgeNetworkGatewayRouteTarget
+
+	// The ID of the virtual edge network gateway route table.
+	VirtualEdgeNetworkGatewayRouteTableId *string
+
+	noSmithyDocumentSerde
+}
+
+// Describes a route in the forwarding information base (FIB) of a virtual edge
+// network gateway route table.
+type VirtualEdgeNetworkGatewayRouteFibEntry struct {
+
+	// The IPv4 CIDR block used for the destination match.
+	Ipv4DestinationCidrBlock *string
+
+	// The IPv6 CIDR block used for the destination match.
+	Ipv6DestinationCidrBlock *string
+
+	// The maximum transmission unit (MTU), in bytes, for the route.
+	Mtu *int32
+
+	// The type of target for the route, which determines where the gateway forwards
+	// matching traffic. Valid values:
+	//
+	//   - blackhole – Drops matching traffic.
+	//
+	//   - internet – Forwards matching traffic to the internet.
+	//
+	//   - subnet – Forwards matching traffic to a secondary subnet.
+	TargetType VirtualEdgeNetworkGatewayRouteTargetType
+
+	// The targets that the route forwards traffic to. A target is one of the
+	// following:
+	//
+	//   - A blackhole, which drops the traffic.
+	//
+	//   - An IP address.
+	//
+	//   - A secondary subnet.
+	//
+	//   - The internet.
+	Targets []VirtualEdgeNetworkGatewayRouteTarget
+
+	noSmithyDocumentSerde
+}
+
+// Describes a static route to create in a virtual edge network gateway route
+// table.
+type VirtualEdgeNetworkGatewayRouteRequest struct {
+
+	// The IPv4 CIDR block used for the destination match. You must specify either
+	// Ipv4DestinationCidrBlock or Ipv6DestinationCidrBlock , but not both, and it must
+	// match the address family of the route table.
+	Ipv4DestinationCidrBlock *string
+
+	// The IPv6 CIDR block used for the destination match. You must specify either
+	// Ipv4DestinationCidrBlock or Ipv6DestinationCidrBlock , but not both, and it must
+	// match the address family of the route table.
+	Ipv6DestinationCidrBlock *string
+
+	// The reachability scopes of the route, which determine where the route is
+	// advertised. You can specify reachability scopes only for routes with the target
+	// type subnet . If you don't specify a reachability scope, the route isn't
+	// advertised.
+	ReachabilityScopes []VirtualEdgeNetworkGatewayRouteReachabilityScope
+
+	// The route preference. The gateway uses the most specific route that matches a
+	// destination. When routes for the same destination conflict, the route with the
+	// lowest route preference takes precedence. Valid values are from 0 to 255. The
+	// default is 1.
+	RoutePreference *int32
+
+	// The type of target for the route, which determines where the gateway forwards
+	// matching traffic. Valid values:
+	//
+	//   - blackhole – Drops matching traffic.
+	//
+	//   - internet – Forwards matching traffic to the internet.
+	//
+	//   - subnet – Forwards matching traffic to a secondary subnet.
+	TargetType VirtualEdgeNetworkGatewayRouteTargetType
+
+	// The targets of the route. For the target type subnet , you must specify at least
+	// one target. For the target types blackhole and internet , you can't specify
+	// targets.
+	Targets []VirtualEdgeNetworkGatewayRouteTargetRequest
+
+	noSmithyDocumentSerde
+}
+
+// Describes a route in the routing information base (RIB) of a virtual edge
+// network gateway route table.
+type VirtualEdgeNetworkGatewayRouteRibEntry struct {
+
+	// The highest target to which the route is announced. local announces the route
+	// within the virtual edge network only. aws-global-network also announces it to
+	// the Amazon Web Services global network. internet also announces it to the
+	// internet.
+	AnnouncementTarget VirtualEdgeNetworkGatewayRouteAnnouncementTarget
+
+	// The length of the BGP AS path of the route.
+	AsPathLength *int32
+
+	// The scope of the route announcement on the Amazon Web Services network. region
+	// announces it within the edge location's Amazon Web Services Region. continental
+	// announces it within the edge location's continent. global announces it
+	// worldwide.
+	BorderScope VirtualEdgeNetworkGatewayRouteBorderScope
+
+	// Indicates whether the route is filtered out of the forwarding information base
+	// (FIB).
+	Filtered *bool
+
+	// The reason that the route is filtered out of the FIB.
+	//
+	//   - another-route-preferred – BGP best-path selection prefers another route for
+	//   the same prefix (higher local preference, shorter AS path, or lower MED).
+	//
+	//   - bogon-or-martian – The route is for a bogon or martian prefix (an address
+	//   range that shouldn't appear on the public internet) and is announced beyond the
+	//   virtual edge network. Bogon prefixes include 0.0.0.0/0, 10.0.0.0/8,
+	//   100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.2.0/24,
+	//   192.168.0.0/16, 198.51.100.0/24, 203.0.113.0/24, 240.0.0.0/4, ::/0,
+	//   2001:db8::/32, and fc00::/7.
+	//
+	//   - dampened – The route is suppressed because it was repeatedly announced and
+	//   withdrawn.
+	//
+	//   - internal-error – The route is filtered because of an internal error.
+	//
+	//   - invalid-prepend-value – The AS path prepend value is invalid. The prepend
+	//   value must be between 1 and 3.
+	//
+	//   - invalid-scope-community-value – The route carries a community with ASN 16509
+	//   and an unsupported function or value, or a public prefix doesn't carry an
+	//   announcement community. The supported announcement communities are
+	//   16509:1:1000000 , 16509:1:2100000 , 16509:1:2200000 , 16509:1:2300000 ,
+	//   16509:1:3110000 , 16509:1:3210000 , and 16509:1:3310000 .
+	//
+	//   - prefix-length-exceeded – The route is more specific than the maximum prefix
+	//   length of the route filter or the maximum prefix length for its announcement
+	//   target. The maximum prefix length for IPv4 is /32 for local , /28 for
+	//   aws-global-network , and /24 for internet . For IPv6, the maximum prefix
+	//   length is /128 for local , /64 for aws-global-network , and /48 for internet .
+	//
+	//   - prefix-limit-exceeded – The secondary network has reached the maximum number
+	//   of routes learned from route server peers for the announcement target.
+	//
+	//   - prefix-not-allowed – The route is for a public prefix that isn't covered by
+	//   an allowed advertisement of the virtual edge network gateway.
+	//
+	//   - private-prefix-requires-community – The route is for a private prefix and
+	//   isn't limited to the virtual edge network. Private prefixes are 10.0.0.0/8,
+	//   172.16.0.0/12, 192.168.0.0/16, and 100.64.0.0/10 for IPv4, and unique local
+	//   address prefixes in fd00::/8 outside fd00::/16 for IPv6. A private prefix must
+	//   carry the NO_EXPORT community, the blackhole community 65535:666 , or the
+	//   community 16509:1:1000000 .
+	//
+	//   - route-propagation-disabled – Route propagation is disabled for the route
+	//   table association.
+	//
+	//   - transit-violation – A prefix learned from Direct Connect is re-advertised
+	//   beyond the virtual edge network.
+	FilteredReason VirtualEdgeNetworkGatewayRouteFilteredReason
+
+	// The scope of the route announcement on the internet. city announces it to the
+	// internet from the edge location's metro only.
+	InternetScope VirtualEdgeNetworkGatewayRouteInternetScope
+
+	// The IPv4 CIDR block used for the destination match.
+	Ipv4DestinationCidrBlock *string
+
+	// The IPv6 CIDR block used for the destination match.
+	Ipv6DestinationCidrBlock *string
+
+	// The BGP local preference of the route.
+	LocalPref *int32
+
+	// The BGP multi-exit discriminator (MED) of the route.
+	Med *int32
+
+	// The maximum transmission unit (MTU), in bytes, for the route.
+	Mtu *int32
+
+	// The origin of the route. Valid values:
+	//
+	//   - create-virtual-edge-network-gateway-route – A static route.
+	//
+	//   - route-server-peer-endpoint-1 – A route learned from a route server peer on
+	//   route server endpoint 1.
+	//
+	//   - route-server-peer-endpoint-2 – A route learned from a route server peer on
+	//   route server endpoint 2.
+	Origin VirtualEdgeNetworkGatewayRouteOrigin
+
+	// The number of times the AS path is prepended for the route, from 1 to 3. The
+	// value is 0 for blackhole routes.
+	PrependCount *int32
+
+	// The route preference of the route.
+	RoutePreference *int32
+
+	// The status of a route learned from a route server peer. Valid values:
+	//
+	//   - active – Both route server endpoints report the same route.
+	//
+	//   - mismatch – Only one route server endpoint reports the route, or the
+	//   endpoints report different versions of it.
+	//
+	// Static routes don't have a status.
+	Status VirtualEdgeNetworkGatewayRouteStatus
+
+	// The type of target for the route, which determines where the gateway forwards
+	// matching traffic. Valid values:
+	//
+	//   - blackhole – Drops matching traffic.
+	//
+	//   - internet – Forwards matching traffic to the internet.
+	//
+	//   - subnet – Forwards matching traffic to a secondary subnet.
+	TargetType VirtualEdgeNetworkGatewayRouteTargetType
+
+	// The targets that the route forwards traffic to. A target is one of the
+	// following:
+	//
+	//   - A blackhole, which drops the traffic.
+	//
+	//   - An IP address.
+	//
+	//   - A secondary subnet.
+	//
+	//   - The internet.
+	Targets []VirtualEdgeNetworkGatewayRouteTarget
+
+	noSmithyDocumentSerde
+}
+
+// Describes a virtual edge network gateway route table.
+type VirtualEdgeNetworkGatewayRouteTable struct {
+
+	// The address family of the route table.
+	AddressType VirtualEdgeNetworkGatewayRouteTableAddressType
+
+	// The Availability Zone of the route table.
+	AvailabilityZone *string
+
+	// The ID of the Availability Zone of the route table.
+	AvailabilityZoneId *string
+
+	// The ID of the Amazon Web Services account that owns the route table.
+	OwnerId *string
+
+	// The state of the route table.
+	State VirtualEdgeNetworkGatewayRouteTableState
+
+	// The reason for the current state of the route table.
+	StateReason *string
+
+	// The tags assigned to the route table.
+	Tags []Tag
+
+	// The ID of the virtual edge network gateway that contains the route table.
+	VirtualEdgeNetworkGatewayId *string
+
+	// The Amazon Resource Name (ARN) of the route table.
+	VirtualEdgeNetworkGatewayRouteTableArn *string
+
+	// The ID of the route table.
+	VirtualEdgeNetworkGatewayRouteTableId *string
+
+	noSmithyDocumentSerde
+}
+
+// Describes an association between a virtual edge network gateway route table and
+// a secondary subnet.
+type VirtualEdgeNetworkGatewayRouteTableAssociation struct {
+
+	// The Availability Zone of the association.
+	AvailabilityZone *string
+
+	// The ID of the Availability Zone of the association.
+	AvailabilityZoneId *string
+
+	// The BGP options for routes advertised by route server peers in the secondary
+	// subnet.
+	BgpOptions *VirtualEdgeNetworkGatewayRouteTableAssociationBgpOptions
+
+	// The ID of the Amazon Web Services account that owns the association.
+	OwnerId *string
+
+	// The ID of the secondary subnet.
+	SecondarySubnetId *string
+
+	// The state of the association.
+	State VirtualEdgeNetworkGatewayRouteTableAssociationState
+
+	// The reason for the current state of the association.
+	StateReason *string
+
+	// The tags assigned to the association.
+	Tags []Tag
+
+	// The Amazon Resource Name (ARN) of the association.
+	VirtualEdgeNetworkGatewayRouteTableAssociationArn *string
+
+	// The ID of the association.
+	VirtualEdgeNetworkGatewayRouteTableAssociationId *string
+
+	// The ID of the virtual edge network gateway route table.
+	VirtualEdgeNetworkGatewayRouteTableId *string
+
+	noSmithyDocumentSerde
+}
+
+// Describes the BGP options for routes advertised by route server peers in the
+// associated secondary subnet.
+type VirtualEdgeNetworkGatewayRouteTableAssociationBgpOptions struct {
+
+	// The route filter for routes that route server peers advertise.
+	RouteFilter *VirtualEdgeNetworkGatewayRouteTableAssociationRouteFilter
+
+	// Indicates whether routes that route server peers advertise are propagated to
+	// the forwarding information base (FIB).
+	RoutePropagationEnabled *bool
+
+	noSmithyDocumentSerde
+}
+
+// Describes the BGP options for routes advertised by route server peers in the
+// associated secondary subnet.
+type VirtualEdgeNetworkGatewayRouteTableAssociationBgpOptionsRequest struct {
+
+	// The route filter for routes that route server peers advertise.
+	RouteFilter *VirtualEdgeNetworkGatewayRouteTableAssociationRouteFilterRequest
+
+	// Indicates whether to propagate routes that route server peers advertise to the
+	// forwarding information base (FIB). If false , route server peers can establish
+	// BGP sessions and their routes are added to the routing information base (RIB),
+	// but the routes are filtered out of the FIB. The default is true .
+	RoutePropagationEnabled *bool
+
+	noSmithyDocumentSerde
+}
+
+// Describes a route filter for a virtual edge network gateway route table
+// association.
+type VirtualEdgeNetworkGatewayRouteTableAssociationRouteFilter struct {
+
+	// The maximum prefix length of routes that route server peers can advertise.
+	// Routes that are more specific are filtered out of the forwarding information
+	// base (FIB).
+	MaxPrefixLength *int32
+
+	noSmithyDocumentSerde
+}
+
+// Describes a route filter for a virtual edge network gateway route table
+// association.
+type VirtualEdgeNetworkGatewayRouteTableAssociationRouteFilterRequest struct {
+
+	// The maximum prefix length of routes that route server peers can advertise.
+	// Routes that are more specific are filtered out of the forwarding information
+	// base (FIB). For IPv4 route tables, the value must be between 12 and 28. For IPv6
+	// route tables, the value must be between 44 and 64. If you don't specify a value,
+	// no maximum prefix length applies.
+	MaxPrefixLength *int32
+
+	noSmithyDocumentSerde
+}
+
+// Describes a target of a virtual edge network gateway route.
+type VirtualEdgeNetworkGatewayRouteTarget struct {
+
+	// The IPv4 address of the target.
+	Ipv4Address *string
+
+	// The IPv6 address of the target.
+	Ipv6Address *string
+
+	// The ID of the secondary interface.
+	SecondaryInterfaceId *string
+
+	// The ID of the secondary subnet.
+	SecondarySubnetId *string
+
+	// The weight of the target.
+	Weight *int32
+
+	noSmithyDocumentSerde
+}
+
+// Describes a target of a virtual edge network gateway route.
+type VirtualEdgeNetworkGatewayRouteTargetRequest struct {
+
+	// The IPv4 address of the target.
+	Ipv4Address *string
+
+	// The IPv6 address of the target.
+	Ipv6Address *string
+
+	// The ID of the secondary interface.
+	SecondaryInterfaceId *string
+
+	// The ID of the secondary subnet.
+	SecondarySubnetId *string
+
+	// The weight of the target. A weight of 1 sends traffic to the target. A weight
+	// of 0 stops sending traffic to the target. The default is 1.
+	Weight *int32
+
+	noSmithyDocumentSerde
+}
+
+// Describes a virtual edge network route server peer. Routes that your instances
+// advertise over its BGP sessions are added to the routing information base (RIB)
+// of the associated gateway route table.
+type VirtualEdgeNetworkRouteServerPeer struct {
+
+	// The autonomous system number (ASN) for the Amazon side of the BGP session.
+	AmazonSideAsn *int64
+
+	// The Availability Zone of the route server peer.
+	AvailabilityZone *string
+
+	// The ID of the Availability Zone of the route server peer.
+	AvailabilityZoneId *string
+
+	// The BGP options for the route server peer.
+	BgpOptions *VirtualEdgeNetworkRouteServerPeerBgpOptions
+
+	// The IPv4 CIDR block of the instance IP addresses that are authorized to
+	// establish BGP sessions with the route server endpoint.
+	Ipv4PeerAddressRange *string
+
+	// The IPv6 CIDR block of the instance IP addresses that are authorized to
+	// establish BGP sessions with the route server endpoint.
+	Ipv6PeerAddressRange *string
+
+	// The ID of the Amazon Web Services account that owns the route server peer.
+	OwnerId *string
+
+	// The route server endpoint that the route server peer connects to.
+	RouteServerEndpoint VirtualEdgeNetworkRouteServerPeerEndpoint
+
+	// The ID of the secondary subnet.
+	SecondarySubnetId *string
+
+	// The state of the route server peer.
+	State VirtualEdgeNetworkRouteServerPeerState
+
+	// The reason for the current state of the route server peer.
+	StateReason *string
+
+	// The tags assigned to the route server peer.
+	Tags []Tag
+
+	// The Amazon Resource Name (ARN) of the route server peer.
+	VirtualEdgeNetworkRouteServerPeerArn *string
+
+	// The ID of the route server peer.
+	VirtualEdgeNetworkRouteServerPeerId *string
+
+	noSmithyDocumentSerde
+}
+
+// Describes the Bidirectional Forwarding Detection (BFD) configuration for a
+// virtual edge network route server peer.
+type VirtualEdgeNetworkRouteServerPeerBfdConfiguration struct {
+
+	// The minimum interval, in milliseconds, between BFD control packets.
+	Duration *int32
+
+	// The number of consecutive BFD control packets that can be missed before the
+	// peer is considered unavailable.
+	Multiplier *int32
+
+	noSmithyDocumentSerde
+}
+
+// Describes the Bidirectional Forwarding Detection (BFD) configuration for a
+// virtual edge network route server peer.
+type VirtualEdgeNetworkRouteServerPeerBfdConfigurationRequest struct {
+
+	// The minimum interval, in milliseconds, between BFD control packets. Valid
+	// values are from 100 to 30000. The default is 100.
+	Duration *int32
+
+	// The number of consecutive BFD control packets that can be missed before the
+	// peer is considered unavailable. Valid values are from 3 to 10. The default is 3.
+	Multiplier *int32
+
+	noSmithyDocumentSerde
+}
+
+// Describes the BGP options for a virtual edge network route server peer.
+type VirtualEdgeNetworkRouteServerPeerBgpOptions struct {
+
+	// The BFD configuration for the peer.
+	BfdConfiguration *VirtualEdgeNetworkRouteServerPeerBfdConfiguration
+
+	// The autonomous system number (ASN) of the peer.
+	PeerAsn *int64
+
+	// The method used to detect whether the peer is available.
+	PeerLivenessDetection VirtualEdgeNetworkRouteServerPeerLivenessDetection
+
+	noSmithyDocumentSerde
+}
+
+// Describes the BGP options for a virtual edge network route server peer.
+type VirtualEdgeNetworkRouteServerPeerBgpOptionsRequest struct {
+
+	// The autonomous system number (ASN) of the peer. The ASN must be a private ASN
+	// in the range 64512-65534 or 4200000000-4294967294.
+	//
+	// This member is required.
+	PeerAsn *int64
+
+	// The BFD configuration for the peer. You can specify this only when
+	// PeerLivenessDetection is bfd .
+	BfdConfiguration *VirtualEdgeNetworkRouteServerPeerBfdConfigurationRequest
+
+	// The method used to detect whether the peer is available. The default is
+	// bgp-keepalive .
+	PeerLivenessDetection VirtualEdgeNetworkRouteServerPeerLivenessDetection
+
+	noSmithyDocumentSerde
+}
+
 // Describes a volume.
 type Volume struct {
 
@@ -27796,10 +29043,10 @@ type Volume struct {
 	// Indicates whether the volume was created using fast snapshot restore.
 	FastRestored *bool
 
-	// The number of I/O operations per second (IOPS). For gp3 , io1 , and io2
-	// volumes, this represents the number of IOPS that are provisioned for the volume.
-	// For gp2 volumes, this represents the baseline performance of the volume and the
-	// rate at which the volume accumulates I/O credits for bursting.
+	// The number of I/O operations per second (IOPS). For gp3 , gp3a , io1 , io2 , and
+	// io2a volumes, this represents the number of IOPS that are provisioned for the
+	// volume. For gp2 volumes, this represents the baseline performance of the volume
+	// and the rate at which the volume accumulates I/O credits for bursting.
 	Iops *int32
 
 	// The Amazon Resource Name (ARN) of the KMS key that was used to protect the
@@ -27808,6 +29055,10 @@ type Volume struct {
 
 	// Indicates whether Amazon EBS Multi-Attach is enabled.
 	MultiAttachEnabled *bool
+
+	// The Multi-Availability Zone configuration of the volume. Returned only for
+	// Multi-Availability Zone volumes.
+	MultiAvailabilityZoneConfiguration *MultiAvailabilityZoneVolumeConfiguration
 
 	// The service provider that manages the volume.
 	Operator *OperatorResponse
@@ -27842,6 +29093,23 @@ type Volume struct {
 	// The throughput that the volume supports, in MiB/s.
 	Throughput *int32
 
+	// Specifies whether the volume reports TRIM support to the operating system when
+	// the volume is attached to an EC2 instance. Amazon EBS applies this intent only
+	// when the volume attaches to an EC2 instance, and TRIM support on the volume
+	// stays the same for the life of the attachment. To check whether an attached
+	// volume is reporting TRIM support, use TrimState in the attachments of the
+	// volume. Volumes created from a snapshot don't inherit the source volume's
+	// setting. For more information, see [Amazon EBS TRIM]in the Amazon EBS User Guide.
+	//
+	// Valid values:
+	//
+	//   - enabled : The volume reports TRIM support to the operating system.
+	//
+	//   - disabled : The volume does not report TRIM support to the operating system.
+	//
+	// [Amazon EBS TRIM]: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-trim.html
+	TrimOnAttach TrimOnAttach
+
 	// The Amazon Resource Name (ARN) of the volume.
 	VolumeArn *string
 
@@ -27868,6 +29136,20 @@ type VolumeAttachment struct {
 
 	// The time stamp when the attachment initiated.
 	AttachTime *time.Time
+
+	// The name of the Availability Zone of the attachment. For a Multi-Availability
+	// Zone volume, compare this value with the volume's AvailabilityZone (the active
+	// Availability Zone) and the standby Availability Zone in its
+	// MultiAvailabilityZoneConfiguration to determine whether the instance is in the
+	// active or the standby Availability Zone.
+	AvailabilityZone *string
+
+	// The ID of the Availability Zone of the attachment. For a Multi-Availability
+	// Zone volume, compare this value with the volume's AvailabilityZoneId (the
+	// active Availability Zone) and the standby Availability Zone ID in its
+	// MultiAvailabilityZoneConfiguration to determine whether the instance is in the
+	// active or the standby Availability Zone.
+	AvailabilityZoneId *string
 
 	// Indicates whether the EBS volume is deleted on instance termination.
 	DeleteOnTermination *bool
@@ -27898,6 +29180,21 @@ type VolumeAttachment struct {
 	// The attachment state of the volume.
 	State VolumeAttachmentState
 
+	// A read-only value that indicates whether the volume is reporting TRIM support
+	// to the operating system for this attachment. Amazon EBS sets this value from the
+	// volume's TrimOnAttach setting when the volume attaches, and the value doesn't
+	// change for the life of the attachment. You can't set TrimState directly. To
+	// change it, modify TrimOnAttach , then detach and reattach the volume. For
+	// volumes with Multi-Attach enabled, each attachment has its own TrimState . This
+	// value isn't returned for unattached volumes.
+	//
+	// Valid values:
+	//
+	//   - enabled : The volume reports TRIM support to the operating system.
+	//
+	//   - disabled : The volume does not report TRIM support to the operating system.
+	TrimState TrimState
+
 	// The ID of the volume.
 	VolumeId *string
 
@@ -27911,6 +29208,36 @@ type VolumeDetail struct {
 	//
 	// This member is required.
 	Size *int64
+
+	noSmithyDocumentSerde
+}
+
+// Describes a single volume that was failed over, including its active and
+// standby Availability Zones before and after the failover.
+type VolumeFailoverInfo struct {
+
+	// The name of the Availability Zone that was active before the failover.
+	SourceActiveAvailabilityZone *string
+
+	// The ID of the Availability Zone that was active before the failover.
+	SourceActiveAvailabilityZoneId *string
+
+	// The Availability Zone that was standby before the failover. Each entry includes
+	// the Availability Zone name and ID.
+	SourceStandbyAvailabilityZones []FailoverAvailabilityZone
+
+	// The name of the Availability Zone that will become active after the failover.
+	TargetActiveAvailabilityZone *string
+
+	// The ID of the Availability Zone that will become active after the failover.
+	TargetActiveAvailabilityZoneId *string
+
+	// The Availability Zone that will become standby after the failover. Each entry
+	// includes the Availability Zone name and ID.
+	TargetStandbyAvailabilityZones []FailoverAvailabilityZone
+
+	// The ID of the volume.
+	VolumeId *string
 
 	noSmithyDocumentSerde
 }
@@ -27933,11 +29260,17 @@ type VolumeModification struct {
 	// The original setting for Amazon EBS Multi-Attach.
 	OriginalMultiAttachEnabled *bool
 
+	// The Multi-Availability Zone configuration of the volume before the modification.
+	OriginalMultiAvailabilityZoneConfiguration *MultiAvailabilityZoneVolumeConfiguration
+
 	// The original size of the volume, in GiB.
 	OriginalSize *int32
 
 	// The original throughput of the volume, in MiB/s.
 	OriginalThroughput *int32
+
+	// The TrimOnAttach setting of the volume before the modification.
+	OriginalTrimOnAttach TrimOnAttach
 
 	// The original EBS volume type of the volume.
 	OriginalVolumeType VolumeType
@@ -27957,11 +29290,17 @@ type VolumeModification struct {
 	// The target setting for Amazon EBS Multi-Attach.
 	TargetMultiAttachEnabled *bool
 
+	// The Multi-Availability Zone configuration that the volume is being modified to.
+	TargetMultiAvailabilityZoneConfiguration *MultiAvailabilityZoneVolumeConfiguration
+
 	// The target size of the volume, in GiB.
 	TargetSize *int32
 
 	// The target throughput of the volume, in MiB/s.
 	TargetThroughput *int32
+
+	// The TrimOnAttach setting that the volume is being modified to.
+	TargetTrimOnAttach TrimOnAttach
 
 	// The target EBS volume type of the volume.
 	TargetVolumeType VolumeType
@@ -27986,6 +29325,10 @@ type VolumeRecycleBinInfo struct {
 
 	// The number of I/O operations per second (IOPS) for the volume.
 	Iops *int32
+
+	// The Multi-Availability Zone configuration of the volume when it was sent to the
+	// Recycle Bin. Returned only for Multi-Availability Zone volumes.
+	MultiAvailabilityZoneConfiguration *MultiAvailabilityZoneVolumeConfiguration
 
 	// The service provider that manages the volume.
 	Operator *OperatorResponse
@@ -28144,6 +29487,10 @@ type VolumeStatusItem struct {
 	//
 	// [Initialize Amazon EBS volumes]: https://docs.aws.amazon.com/ebs/latest/userguide/initalize-volume.html
 	InitializationStatusDetails *InitializationStatusDetails
+
+	// The status information related to the Multi-Availability Zone volume. Returned
+	// only for Multi-Availability Zone volumes.
+	MultiAvailabilityZoneStatusDetails *MultiAvailabilityZoneStatusDetails
 
 	// The service provider that manages the resource.
 	Operator *OperatorResponse

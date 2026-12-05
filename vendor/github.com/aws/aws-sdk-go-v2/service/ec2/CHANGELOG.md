@@ -1,3 +1,12 @@
+# v1.352.0 (2026-12-01)
+
+* **Feature**: Amazon EBS now supports multi-AZ volumes that synchronously replicate writes across two AZs, with RPO 0 and sub-10-second failover. New Adaptive Volumes (gp3a, io2a) charge only for data stored, not provisioned size, so you can size for growth. Adds TRIM support for all volume types.
+* **Dependency Update**: Updated to the latest SDK module versions
+
+# v1.351.0 (2026-11-29)
+
+* **Feature**: This release adds APIs to support Virtual Edge Network and Transit Gateway SSE connect attachment integration
+
 # v1.350.2 (2026-11-27)
 
 * **Dependency Update**: Update smithy-go to v1.28.11
