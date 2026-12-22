@@ -6330,6 +6330,26 @@ func (m *validateOpDisableAddressTransfer) HandleInitialize(ctx context.Context,
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpDisableAwsOrganizationsFeature struct {
+}
+
+func (*validateOpDisableAwsOrganizationsFeature) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpDisableAwsOrganizationsFeature) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*DisableAwsOrganizationsFeatureInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpDisableAwsOrganizationsFeatureInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpDisableFastLaunch struct {
 }
 
@@ -7010,6 +7030,26 @@ func (m *validateOpEnableAllowedImagesSettings) HandleInitialize(ctx context.Con
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpEnableAwsOrganizationsFeature struct {
+}
+
+func (*validateOpEnableAwsOrganizationsFeature) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpEnableAwsOrganizationsFeature) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*EnableAwsOrganizationsFeatureInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpEnableAwsOrganizationsFeatureInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpEnableFastLaunch struct {
 }
 
@@ -7485,6 +7525,26 @@ func (m *validateOpGetAssociatedIpv6PoolCidrs) HandleInitialize(ctx context.Cont
 		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
 	}
 	if err := validateOpGetAssociatedIpv6PoolCidrsInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpGetAwsOrganizationsFeatureState struct {
+}
+
+func (*validateOpGetAwsOrganizationsFeatureState) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpGetAwsOrganizationsFeatureState) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*GetAwsOrganizationsFeatureStateInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpGetAwsOrganizationsFeatureStateInput(input); err != nil {
 		return out, metadata, err
 	}
 	return next.HandleInitialize(ctx, in)
@@ -9830,6 +9890,26 @@ func (m *validateOpModifyRouteServer) HandleInitialize(ctx context.Context, in m
 	return next.HandleInitialize(ctx, in)
 }
 
+type validateOpModifySecurityGroupAttribute struct {
+}
+
+func (*validateOpModifySecurityGroupAttribute) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpModifySecurityGroupAttribute) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*ModifySecurityGroupAttributeInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpModifySecurityGroupAttributeInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
 type validateOpModifySecurityGroupRules struct {
 }
 
@@ -11505,6 +11585,26 @@ func (m *validateOpResetNetworkInterfaceAttribute) HandleInitialize(ctx context.
 		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
 	}
 	if err := validateOpResetNetworkInterfaceAttributeInput(input); err != nil {
+		return out, metadata, err
+	}
+	return next.HandleInitialize(ctx, in)
+}
+
+type validateOpResetSecurityGroupAttribute struct {
+}
+
+func (*validateOpResetSecurityGroupAttribute) ID() string {
+	return "OperationInputValidation"
+}
+
+func (m *validateOpResetSecurityGroupAttribute) HandleInitialize(ctx context.Context, in middleware.InitializeInput, next middleware.InitializeHandler) (
+	out middleware.InitializeOutput, metadata middleware.Metadata, err error,
+) {
+	input, ok := in.Parameters.(*ResetSecurityGroupAttributeInput)
+	if !ok {
+		return out, metadata, fmt.Errorf("unknown input parameters type %T", in.Parameters)
+	}
+	if err := validateOpResetSecurityGroupAttributeInput(input); err != nil {
 		return out, metadata, err
 	}
 	return next.HandleInitialize(ctx, in)
@@ -13414,6 +13514,10 @@ func addOpDisableAddressTransferValidationMiddleware(stack *middleware.Stack) er
 	return stack.Initialize.Add(&validateOpDisableAddressTransfer{}, middleware.After)
 }
 
+func addOpDisableAwsOrganizationsFeatureValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpDisableAwsOrganizationsFeature{}, middleware.After)
+}
+
 func addOpDisableFastLaunchValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpDisableFastLaunch{}, middleware.After)
 }
@@ -13550,6 +13654,10 @@ func addOpEnableAllowedImagesSettingsValidationMiddleware(stack *middleware.Stac
 	return stack.Initialize.Add(&validateOpEnableAllowedImagesSettings{}, middleware.After)
 }
 
+func addOpEnableAwsOrganizationsFeatureValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpEnableAwsOrganizationsFeature{}, middleware.After)
+}
+
 func addOpEnableFastLaunchValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpEnableFastLaunch{}, middleware.After)
 }
@@ -13644,6 +13752,10 @@ func addOpGetAssociatedEnclaveCertificateIamRolesValidationMiddleware(stack *mid
 
 func addOpGetAssociatedIpv6PoolCidrsValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpGetAssociatedIpv6PoolCidrs{}, middleware.After)
+}
+
+func addOpGetAwsOrganizationsFeatureStateValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpGetAwsOrganizationsFeatureState{}, middleware.After)
 }
 
 func addOpGetCapacityManagerMetricDataValidationMiddleware(stack *middleware.Stack) error {
@@ -14114,6 +14226,10 @@ func addOpModifyRouteServerValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpModifyRouteServer{}, middleware.After)
 }
 
+func addOpModifySecurityGroupAttributeValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpModifySecurityGroupAttribute{}, middleware.After)
+}
+
 func addOpModifySecurityGroupRulesValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpModifySecurityGroupRules{}, middleware.After)
 }
@@ -14448,6 +14564,10 @@ func addOpResetInstanceAttributeValidationMiddleware(stack *middleware.Stack) er
 
 func addOpResetNetworkInterfaceAttributeValidationMiddleware(stack *middleware.Stack) error {
 	return stack.Initialize.Add(&validateOpResetNetworkInterfaceAttribute{}, middleware.After)
+}
+
+func addOpResetSecurityGroupAttributeValidationMiddleware(stack *middleware.Stack) error {
+	return stack.Initialize.Add(&validateOpResetSecurityGroupAttribute{}, middleware.After)
 }
 
 func addOpResetSnapshotAttributeValidationMiddleware(stack *middleware.Stack) error {
@@ -21198,6 +21318,21 @@ func validateOpDisableAddressTransferInput(v *DisableAddressTransferInput) error
 	}
 }
 
+func validateOpDisableAwsOrganizationsFeatureInput(v *DisableAwsOrganizationsFeatureInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "DisableAwsOrganizationsFeatureInput"}
+	if len(v.Feature) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("Feature"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpDisableFastLaunchInput(v *DisableFastLaunchInput) error {
 	if v == nil {
 		return nil
@@ -21753,6 +21888,21 @@ func validateOpEnableAllowedImagesSettingsInput(v *EnableAllowedImagesSettingsIn
 	}
 }
 
+func validateOpEnableAwsOrganizationsFeatureInput(v *EnableAwsOrganizationsFeatureInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "EnableAwsOrganizationsFeatureInput"}
+	if len(v.Feature) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("Feature"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpEnableFastLaunchInput(v *EnableFastLaunchInput) error {
 	if v == nil {
 		return nil
@@ -22150,6 +22300,21 @@ func validateOpGetAssociatedIpv6PoolCidrsInput(v *GetAssociatedIpv6PoolCidrsInpu
 	invalidParams := smithy.InvalidParamsError{Context: "GetAssociatedIpv6PoolCidrsInput"}
 	if v.PoolId == nil {
 		invalidParams.Add(smithy.NewErrParamRequired("PoolId"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpGetAwsOrganizationsFeatureStateInput(v *GetAwsOrganizationsFeatureStateInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "GetAwsOrganizationsFeatureStateInput"}
+	if len(v.Feature) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("Feature"))
 	}
 	if invalidParams.Len() > 0 {
 		return invalidParams
@@ -24137,6 +24302,21 @@ func validateOpModifyRouteServerInput(v *ModifyRouteServerInput) error {
 	}
 }
 
+func validateOpModifySecurityGroupAttributeInput(v *ModifySecurityGroupAttributeInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "ModifySecurityGroupAttributeInput"}
+	if v.GroupId == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("GroupId"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
 func validateOpModifySecurityGroupRulesInput(v *ModifySecurityGroupRulesInput) error {
 	if v == nil {
 		return nil
@@ -25549,6 +25729,24 @@ func validateOpResetNetworkInterfaceAttributeInput(v *ResetNetworkInterfaceAttri
 	invalidParams := smithy.InvalidParamsError{Context: "ResetNetworkInterfaceAttributeInput"}
 	if v.NetworkInterfaceId == nil {
 		invalidParams.Add(smithy.NewErrParamRequired("NetworkInterfaceId"))
+	}
+	if invalidParams.Len() > 0 {
+		return invalidParams
+	} else {
+		return nil
+	}
+}
+
+func validateOpResetSecurityGroupAttributeInput(v *ResetSecurityGroupAttributeInput) error {
+	if v == nil {
+		return nil
+	}
+	invalidParams := smithy.InvalidParamsError{Context: "ResetSecurityGroupAttributeInput"}
+	if v.GroupId == nil {
+		invalidParams.Add(smithy.NewErrParamRequired("GroupId"))
+	}
+	if len(v.Attribute) == 0 {
+		invalidParams.Add(smithy.NewErrParamRequired("Attribute"))
 	}
 	if invalidParams.Len() > 0 {
 		return invalidParams

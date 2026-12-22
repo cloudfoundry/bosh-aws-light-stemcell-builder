@@ -956,6 +956,43 @@ func (AvailabilityZoneState) Values() []AvailabilityZoneState {
 	}
 }
 
+type AwsOrganizationsFeature string
+
+// Enum values for AwsOrganizationsFeature
+const (
+	AwsOrganizationsFeatureImageOrganizationPathStamping AwsOrganizationsFeature = "image-organization-path-stamping"
+)
+
+// Values returns all known values for AwsOrganizationsFeature. Note that this can
+// be expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (AwsOrganizationsFeature) Values() []AwsOrganizationsFeature {
+	return []AwsOrganizationsFeature{
+		"image-organization-path-stamping",
+	}
+}
+
+type AwsOrganizationsFeatureStateValue string
+
+// Enum values for AwsOrganizationsFeatureStateValue
+const (
+	AwsOrganizationsFeatureStateValueEnabled  AwsOrganizationsFeatureStateValue = "enabled"
+	AwsOrganizationsFeatureStateValueDisabled AwsOrganizationsFeatureStateValue = "disabled"
+)
+
+// Values returns all known values for AwsOrganizationsFeatureStateValue. Note
+// that this can be expanded in the future, and so it is only as up to date as the
+// client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (AwsOrganizationsFeatureStateValue) Values() []AwsOrganizationsFeatureStateValue {
+	return []AwsOrganizationsFeatureStateValue{
+		"enabled",
+		"disabled",
+	}
+}
+
 type BandwidthWeightingType string
 
 // Enum values for BandwidthWeightingType
@@ -7993,6 +8030,7 @@ const (
 	IpamPolicyResourceTypeRnat                   IpamPolicyResourceType = "rnat"
 	IpamPolicyResourceTypeLambdaNetworkConnector IpamPolicyResourceType = "lambda-network-connector"
 	IpamPolicyResourceTypeIgwFirewall            IpamPolicyResourceType = "igw-firewall"
+	IpamPolicyResourceTypeNlb                    IpamPolicyResourceType = "nlb"
 )
 
 // Values returns all known values for IpamPolicyResourceType. Note that this can
@@ -8007,6 +8045,7 @@ func (IpamPolicyResourceType) Values() []IpamPolicyResourceType {
 		"rnat",
 		"lambda-network-connector",
 		"igw-firewall",
+		"nlb",
 	}
 }
 
@@ -9501,6 +9540,27 @@ func (MarketType) Values() []MarketType {
 		"capacity-block",
 		"interruptible-capacity-reservation",
 		"on-demand",
+	}
+}
+
+type MaxRulesUpdateStatusCode string
+
+// Enum values for MaxRulesUpdateStatusCode
+const (
+	MaxRulesUpdateStatusCodeModifyInProgress MaxRulesUpdateStatusCode = "modify-in-progress"
+	MaxRulesUpdateStatusCodeModifyComplete   MaxRulesUpdateStatusCode = "modify-complete"
+	MaxRulesUpdateStatusCodeModifyFailed     MaxRulesUpdateStatusCode = "modify-failed"
+)
+
+// Values returns all known values for MaxRulesUpdateStatusCode. Note that this
+// can be expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (MaxRulesUpdateStatusCode) Values() []MaxRulesUpdateStatusCode {
+	return []MaxRulesUpdateStatusCode{
+		"modify-in-progress",
+		"modify-complete",
+		"modify-failed",
 	}
 }
 
@@ -12127,6 +12187,23 @@ func (SecondarySubnetState) Values() []SecondarySubnetState {
 		"delete-in-progress",
 		"delete-complete",
 		"delete-failed",
+	}
+}
+
+type SecurityGroupAttributeName string
+
+// Enum values for SecurityGroupAttributeName
+const (
+	SecurityGroupAttributeNameMaxRules SecurityGroupAttributeName = "maxRules"
+)
+
+// Values returns all known values for SecurityGroupAttributeName. Note that this
+// can be expanded in the future, and so it is only as up to date as the client.
+//
+// The ordering of this slice is not guaranteed to be stable across updates.
+func (SecurityGroupAttributeName) Values() []SecurityGroupAttributeName {
+	return []SecurityGroupAttributeName{
+		"maxRules",
 	}
 }
 
