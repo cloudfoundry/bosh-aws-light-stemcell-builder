@@ -86,6 +86,7 @@ func (p *Protocol) SerializeRequest(
 	ss := internalquery.NewShapeSerializer(schema.ID().Name, p.version,
 		func(o *internalquery.ShapeSerializerOptions) { o.EC2Mode = true },
 	)
+	defer ss.Close()
 	if schema.Input != nil {
 		in.Serialize(ss)
 	}
@@ -93,12 +94,10 @@ func (p *Protocol) SerializeRequest(
 		return &smithy.SerializationError{Err: err}
 	}
 
-	sreq, err := req.SetStream(bytes.NewReader(ss.Bytes()))
-	if err != nil {
+	if err := req.SetStreamNoClone(bytes.NewReader(ss.Bytes())); err != nil {
 		return fmt.Errorf("set stream: %w", err)
 	}
 
-	*req = *sreq
 	return nil
 }
 
@@ -116,7 +115,7 @@ func (p *Protocol) DeserializeResponse(
 
 	// NOTE: payload aliases the pooled buffer, which is reused for the next
 	// response, so nothing may retain a reference into it past this call.
-	buf, err := p.bufs.Get(resp.Body)
+	buf, err := p.bufs.Get(resp.Body, resp.ContentLength)
 	if err != nil {
 		return &smithy.DeserializationError{Err: err}
 	}
@@ -128,17 +127,16 @@ func (p *Protocol) DeserializeResponse(
 		return nil
 	}
 
-	inner, err := internalxml.ExtractElement(payload, schema.ID().Name+"Response")
+	sd, err := internalxml.NewShapeDeserializerAtElement(payload, schema.ID().Name+"Response")
 	if err != nil {
 		return &smithy.DeserializationError{Err: err}
 	}
 
-	if len(inner) == 0 {
-		return nil
+	if err := out.Deserialize(sd); err != nil {
+		return &smithy.DeserializationError{Err: err}
 	}
 
-	sd := internalxml.NewShapeDeserializer(inner)
-	return out.Deserialize(sd)
+	return nil
 }
 
 func (p *Protocol) deserializeError(types *smithy.TypeRegistry, resp *smithyhttp.Response) error {
